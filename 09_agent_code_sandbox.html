@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Agent代码沙盒指南脑图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        #mindmap {
+            width: 100%;
+            height: 100%;
+        }
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <svg id="mindmap"></svg>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.15.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.15.4"></script>
+
+    <script>
+        const markdown = `# Agent代码沙盒实践指南
+
+日常开发中, 只要代码来源不可信 (例如用户临时脚本, Agent 即写即跑, 不同团队共用工具), 就应该把执行流程放进沙盒.
+
+## 问题与对策
+- 读取敏感信息 → 根目录只读, 控制挂载目录, 最小权限凭证.
+- 拖垮资源 → 设置保守配额 (1 vCPU / 512MB / 1GB), 统一超时, 超限立即停止.
+- 乱访问网络 → 默认不出网, 审批后加入允许列表, 记录访问异常并报警.
+- 烧钱 → 限制计费接口调用频率, 关键操作人工确认, 统计费用.
+- 引入恶意依赖 → 依赖固定在镜像或私有仓库, 禁止运行期下载陌生包.
+
+## 隔离方案
+- 受控容器: 兼容现有流程, 但隔离有限, 需配合一次性容器和限制挂载.
+- 轻量虚机 (Firecracker/Kata): 隔离彻底, 合规友好, 但启动慢, 需提前准备虚机池.
+- WebAssembly 运行时: 默认无文件和网络权限, 适合纯计算, 需编译成 Wasm 并逐项授权.
+- 托管执行服务: 发送请求即可运行, 运维轻松, 但隔离策略由服务方决定.
+
+## 输入与输出的处理
+- 执行前检查脚本, 拦截系统命令, 高风险逻辑改用模板函数.
+- 只注入短期凭证, 任务结束立即回收, 禁止放入生产密钥.
+- 限制输出体积并做脱敏, 避免泄露路径和密钥.
+- 用结构化格式返回结果, 让 Agent 易于判断成功或失败.
+
+## 监控与响应
+- 记录会话、命令摘要、资源占用等信息, 统一写入日志.
+- 监控 CPU、内存、拦截次数等指标, 超阈值及时报警.
+- 对高风险执行保留快照或回放脚本, 方便复盘.
+- 将超时或拦截转成标准错误码, Agent 按预案处理.
+
+`;
+
+        const { Transformer } = window.markmap;
+        const transformer = new Transformer();
+        const { root } = transformer.transform(markdown);
+
+        const { Markmap } = window.markmap;
+
+        const svg = document.querySelector('#mindmap');
+        Markmap.create(svg, {
+            duration: 500,
+            nodeMinHeight: 16,
+            paddingX: 8,
+            spacingVertical: 12,
+            spacingHorizontal: 140,
+            initialExpandLevel: 2
+        }, root);
+    </script>
+</body>
+</html>

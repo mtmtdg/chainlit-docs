@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent技术体系脑图</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+      }
+      #mindmap {
+        width: 100%;
+        height: 100%;
+      }
+      svg {
+        width: 100%;
+        height: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <svg id="mindmap"></svg>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.15.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.15.4"></script>
+
+    <script>
+      const markdown = `# Agent技术体系
+
+## 使用场景
+
+### 问答系统
+- 企业知识库问答
+- 客服机器人
+- 技术文档助手
+
+### 内容生成
+- 文案写作
+- 代码生成
+- 报告自动化
+
+### 任务自动化
+- 工作流编排
+- 数据处理
+- 多步骤推理
+
+### 分析决策
+- 数据分析
+- 趋势预测
+- 方案推荐
+
+## 工具与平台
+
+### 编排工具演进
+- **LangChain (2022)**: 早期chains/agents抽象,易上手难定制(Python/JS双版本)
+- **LangGraph (2023)**: 图状态机,针对生产场景重新设计(Python/JS双版本)
+- **LangGraph 1.0 (2025)**: Python/JS同步更新,LinkedIn/Uber/Replit生产使用
+- **LangGraph.js**: Node.js/TypeScript完整支持,v0.2支持Cloud和Studio
+- **Semantic Kernel**: 微软C#/.NET生态
+
+### 完整应用平台
+- **Chainlit**: Python后端(仅Python,无JS版本,提供React客户端集成)
+- **Streamlit**: Python数据展示应用
+- **Gradio**: Python模型演示应用
+- **LangFlow**: 可视化编排(拖拽式,基于LangChain)
+- **Dify**: 完整LLMOps平台(提示词IDE+部署)
+- **n8n**: Node.js工作流自动化(集成LLM节点)
+
+## 存储基础设施
+
+### 向量检索
+- **ChromaDB**: 本地开发测试(嵌入式,简单)
+- **OpenSearch**: AWS托管搜索(企业级,广泛使用)
+- **Azure AI Search**: Azure生态集成(企业级)
+- **Pinecone**: 专用向量服务(托管,有成本)
+- **Cosmos DB**: Azure多模型数据库(向量扩展)
+
+### 对象存储
+- **AWS S3**: 行业标准对象存储
+- **Azure Blob Storage**: Azure生态对象存储
+- **S3 Compatible**: MinIO等私有化方案
+
+### 会话与状态
+- **PostgreSQL**: 结构化会话历史
+- **Redis**: 短期会话状态缓存
+- **MongoDB**: 灵活文档存储
+
+## 技术实现
+
+### RAG检索增强
+- **文档分块**: 固定长度/语义分割/递归分割
+- **向量化**: text-embedding-3, multilingual-e5
+- **检索**: 向量相似度、混合检索、重排序
+- **组装提示词**: 检索结果+问题→LLM输入
+
+### Prompt工程
+- **结构化**: 角色+任务+上下文+示例+约束+格式
+- **Few-shot**: 提供示例引导理解
+- **思维链(CoT)**: 展示推理步骤
+- **迭代优化**: A/B测试、版本管理
+
+### 记忆机制
+- **会话记忆**: 对话历史窗口/摘要
+- **长期记忆**: 向量库检索历史
+- **上下文压缩**: 控制token消耗
+
+### Function Calling
+- **API调用**: LLM决定何时调用外部工具
+- **工具集成**: 搜索/计算/数据库查询
+- **ReAct**: Reasoning+Acting循环
+
+### 多模态
+- **视觉**: GPT-4V, Claude 3图像理解
+- **语音**: Whisper转录, TTS合成
+- **文档**: PDF/表格解析
+
+## 部署与运维
+
+### 容器化部署
+- **Docker**: 本地开发与测试
+- **云平台托管**: Azure App Service, AWS ECS, Google Cloud Run
+- **Docker Compose**: 多服务本地编排
+
+### CI/CD
+- **GitHub Actions**: 自动化测试与部署
+- **代码质量**: ruff/pyright/pre-commit
+- **自动化测试**: 单元/集成/E2E
+
+### 日志与链路跟踪
+- **应用日志**: ELK Stack(Elasticsearch+Logstash+Kibana), Loki+Grafana
+- **分布式追踪**: OpenTelemetry, Jaeger, Zipkin
+- **LLM调用追踪**: LangSmith(LangChain生态), Helicone(通用代理), Phoenix(Arize)
+- **Token使用分析**: 调用次数、延迟、成本统计
+- **错误日志**: Sentry异常捕获与告警
+
+### 性能测试与优化
+- **负载测试**: Locust(Python), k6(Go), JMeter
+- **LLM性能指标**: 首Token延迟(TTFT)、吞吐量(TPS)、P95/P99延迟
+- **缓存策略**: Redis缓存相似问题、语义缓存(向量相似度)
+- **流式响应**: SSE/WebSocket降低感知延迟
+- **并发控制**: 限流、熔断、降级
+
+### 监控与告警
+- **基础设施监控**: Prometheus+Grafana(CPU/内存/网络)
+- **应用指标**: 请求成功率、响应时间、错误率
+- **LLM指标**: Token消耗、API调用成功率、模型切换
+- **成本告警**: 日/周消费阈值告警
+- **SLA监控**: 可用性、延迟SLO追踪
+
+### 安全与成本
+- **密钥管理**: 环境变量/Vault/云KMS
+- **访问控制**: OAuth2.0/JWT/RBAC
+- **内容审核**: 敏感词过滤、PII检测
+- **速率限制**: 防滥用与成本失控(用户级/IP级)
+- **成本优化**: 模型选择(GPT-4 vs 3.5)、批处理、缓存复用
+
+## 代码执行与沙盒
+
+### 风险认知
+- 生成代码可能越权、消耗资源、泄露数据
+
+### 框架现状
+- Chainlit: 仅提供界面,沙盒需自建
+- LangChain/LangGraph: 工具抽象,默认工具自带隔离
+- Dify: Script节点运行在容器,建议接企业沙盒
+- AutoGen/CrewAI: 默认PythonREPL,正式环境需换远程受控执行
+
+### 落地建议
+- 隔离层: Wasm/gVisor/容器/远程执行服务
+- 命令白名单+AST校验
+- 审计日志与回放
+
+## 本质与趋势
+
+### Agent存在的原因
+- **模型能力不足**: 无法学习、无法持续学习、黑盒
+- **外围补偿**: RAG补知识、记忆补学习、工具补能力
+- **临时方案**: 当前技术阶段的权宜之计
+
+### API接口演进
+- **Completion API**: 早期文本补全接口
+- **Chat Completions API (2023)**: 对话接口,成为行业标准,客户端管理状态
+- **Responses API (2025.3)**: 统一Chat+Assistants,服务端状态管理,内置工具支持
+- **接口变化冲击**: 每次API范式变化导致外围工具库大规模重写或淘汰
+- **多API并存**: OpenAI承诺Chat Completions长期支持,开发者面临选择
+
+### 模型能力提升
+- **长上下文**: Gemini 1M+ tokens减少RAG需求
+- **多模态**: 统一处理文本/图像/音频/视频
+- **推理增强**: o1等模型提升规划能力
+- **最终趋势**: 模型能力越强,Agent框架越简化
+
+### 当前局限
+- **幻觉问题**: 需要事实验证、引用溯源
+- **评估困难**: 自动化评测、人类反馈成本高
+- **隐私合规**: 数据脱敏、本地部署需求
+- **玩具阶段**: 大部分应用未考虑用户量与生产级要求
+`;
+
+      const { Transformer } = window.markmap;
+      const transformer = new Transformer();
+      const { root, features } = transformer.transform(markdown);
+
+      const { Markmap, loadCSS, loadJS } = window.markmap;
+
+      const svg = document.querySelector('#mindmap');
+      const mm = Markmap.create(svg, {
+        duration: 500,
+        nodeMinHeight: 16,
+        paddingX: 8,
+        spacingVertical: 5,
+        spacingHorizontal: 80,
+        autoFit: true,
+        color: (node) => {
+          // 根据层级返回不同颜色
+          const colors = [
+            '#667eea', // 一级主题
+            '#f093fb', // 二级主题
+            '#4facfe', // 三级主题
+            '#43e97b', // 四级主题
+            '#fa709a', // 五级主题
+          ];
+          return colors[node.depth % colors.length];
+        },
+      });
+
+      mm.setData(root);
+      mm.fit();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RAG检索增强脑图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        #mindmap {
+            width: 100%;
+            height: 100%;
+        }
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <svg id="mindmap"></svg>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.15.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.15.4"></script>
+
+    <script>
+        const markdown = `# RAG检索增强
+
+## RAG本质
+
+### 不是AI技术
+- 检索 = 向量相似度计算(数学运算)
+- 拼接 = 字符串操作
+- 生成 = 调用LLM API
+
+### 能力边界
+- RAG职责: 向量相似度计算、Top-K检索、字符串拼接
+- LLM职责: 理解查询意图、分析文档内容、判断语义相关性、生成自然语言
+- 所有智能由LLM提供,RAG只是数据管道
+
+## 工作流程
+
+### 离线准备
+- 文档加载(PyPDFLoader/TextLoader/Docx2txtLoader)
+- 文本分块(RecursiveCharacterTextSplitter)
+  - chunk_size: 控制每块大小
+  - chunk_overlap: 保持上下文连续性
+- 向量化(Embedding模型)
+- 存储到向量数据库
+
+### 在线查询
+- 用户问题向量化
+- 向量数据库相似度检索(余弦距离, Top-K)
+- 拼接检索结果到prompt
+- LLM生成回答
+
+## 技术栈
+
+### 文档加载器
+- PyPDFLoader: PDF文档
+- TextLoader: 纯文本
+- Docx2txtLoader: Word文档
+- UnstructuredLoader: 多格式文档
+
+### 文本分块器
+- RecursiveCharacterTextSplitter: 递归分割,保持语义完整
+- CharacterTextSplitter: 按字符分割
+- TokenTextSplitter: 按Token分割
+
+### Embedding模型
+- OpenAIEmbeddings: API调用,质量高但有成本
+- HuggingFaceEmbeddings: 本地运行,免费但需资源
+- multilingual-e5: 多语言支持
+- text-embedding-3: OpenAI最新模型
+
+### 向量数据库
+- ChromaDB: 本地嵌入式,适合开发测试
+- Pinecone: 云服务,适合生产环境
+- Qdrant: 开源高性能
+- Weaviate: 支持混合检索
+
+### LLM
+- ChatOpenAI: OpenAI模型
+- ChatAnthropic: Anthropic Claude模型
+- 本地模型: Ollama等
+
+## 优化方向
+
+### 检索质量优化
+- 调整分块策略
+  - 减小chunk_size: 更精确但可能不完整
+  - 增加chunk_overlap: 保持上下文
+- 增加检索数量
+  - 提高Top-K值,让LLM筛选
+- 混合检索
+  - 向量检索 + 关键词匹配(BM25)
+  - 语义检索 + 精确匹配
+- 重排序
+  - 使用reranker模型二次排序
+  - 提升相关性
+
+### 生成质量优化
+- Prompt工程
+  - 明确要求"只使用提供的文档"
+  - 要求"标注信息来源"
+  - 要求"不知道就说不知道"
+- 引用溯源
+  - 给文档编号(如[文档1])
+  - LLM标注引用来源
+- 结果验证
+  - 检查回答是否基于检索内容
+  - 防止幻觉和编造
+
+### 成本控制
+- 查询缓存
+  - 相同问题直接返回缓存
+  - 语义相似查询复用缓存
+- 本地Embedding
+  - 使用HuggingFace模型
+  - 避免API调用成本
+- 限制prompt长度
+  - 控制检索文档数量
+  - 控制每个文档片段长度
+
+## 常见问题
+
+### 检索质量问题
+- 检索不到相关文档
+  - chunk_size过大导致
+  - Top-K值过小
+  - embedding模型不合适
+- 检索结果不相关
+  - 向量相似度 ≠ 语义相关性
+  - 需要混合检索策略
+
+### 生成质量问题
+- LLM不使用检索结果
+  - Prompt设计不明确
+  - 需要明确指令和示例
+- LLM编造信息
+  - 幻觉问题
+  - 需要要求标注来源
+  - 需要结果验证
+
+### 工程问题
+- 多语言支持
+  - 使用multilingual-e5等模型
+- 质量评估
+  - 准备测试集(问题+标准答案)
+  - 对比准确性和引用正确性
+- 向量数据库选择
+  - 开发: ChromaDB本地
+  - 生产: Pinecone/Qdrant云服务
+
+## 进阶技术
+
+### 高级检索策略
+- 多向量检索: 同一文档生成多个向量表示
+- 假设性文档嵌入(HyDE): 先生成假设答案再检索
+- 查询改写: 将查询改写为多个子查询
+- 时间感知检索: 考虑文档时效性
+
+### 上下文压缩
+- 提取关键句子: 只保留最相关片段
+- 摘要压缩: 对长文档生成摘要
+- 减少prompt长度和Token成本
+
+### 多跳推理
+- 迭代检索: 根据初始回答再次检索
+- 多轮问答: 分解复杂问题为多个子问题
+
+### 引用验证
+- 事实检查: 验证LLM回答与文档一致性
+- 置信度评分: 评估回答可靠性
+`;
+
+        const { Transformer } = window.markmap;
+        const transformer = new Transformer();
+        const { root, features } = transformer.transform(markdown);
+
+        const { Markmap, loadCSS, loadJS } = window.markmap;
+
+        const svg = document.querySelector('#mindmap');
+        const mm = Markmap.create(svg, {
+            duration: 500,
+            nodeMinHeight: 16,
+            paddingX: 8,
+            spacingVertical: 5,
+            spacingHorizontal: 80,
+            autoFit: true,
+            color: (node) => {
+                const colors = [
+                    '#667eea',
+                    '#f093fb',
+                    '#4facfe',
+                    '#43e97b',
+                    '#fa709a',
+                    '#ffd89b',
+                ];
+                return colors[node.depth % colors.length];
+            },
+        });
+
+        mm.setData(root);
+        mm.fit();
+    </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>生产部署脑图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+        }
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        #mindmap {
+            width: 100%;
+            height: 100%;
+        }
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <svg id="mindmap"></svg>
+
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-view@0.15.4"></script>
+    <script src="https://cdn.jsdelivr.net/npm/markmap-lib@0.15.4"></script>
+
+    <script>
+        const markdown = `# 生产部署
+
+## 可用性保障
+
+### 健康检查
+- 云平台监控/health端点
+- 用于自动重启和负载均衡
+
+### 自动扩展与会话保持
+- **自动扩展**: Azure/AWS/GCP基于指标扩展
+- **会话保持**: WebSocket长连接需启用Sticky Sessions
+  - Azure: ARR Affinity(默认)
+  - AWS: ALB Sticky Sessions
+  - GCP: 不支持,需外部会话存储或单实例
+
+### 限流与防护
+- Azure App Service: IP限制
+- AWS WAF: 速率限制
+- Google Cloud Armor: DDoS防护
+
+## 私密性保障
+
+### 密钥管理
+- **云密钥服务**: Azure Key Vault, AWS Secrets Manager, GCP Secret Manager
+- **安全措施**: 不硬编码,定期轮换,访问审计
+
+### 数据保护
+- **传输加密**: 云平台默认HTTPS(TLS 1.2+)
+- **存储加密**: 数据库和文件存储透明加密,备份自动加密
+
+### 网络安全
+- **安全组**: 只开放必要端口,禁止直接访问数据库,VPC/VNET隔离
+- **出站白名单**: LLM API, tiktoken文件, 监控服务(可选)
+- **完全内网部署**: 云平台托管LLM + 缓存tiktoken + 禁用外部监控
+
+## 可维护性保障
+
+### 日志系统
+- **云平台日志**: Azure Monitor, AWS CloudWatch, GCP Logging
+- **应用日志应包含**: LLM调用(model/tokens/cost), 错误详情, 业务事件
+
+### 分布式追踪
+- **云平台追踪**: Azure Application Insights, AWS X-Ray, GCP Trace
+- **第三方追踪**: LangSmith(LangChain), Helicone(通用)
+
+### 错误监控
+- **云平台告警**: Azure Monitor, CloudWatch Alarms, GCP Monitoring
+- **第三方追踪**: Sentry异常捕获
+
+### 性能监控
+- **云平台监控**: CPU/内存/网络/请求指标
+- **关键指标**: 可用性, P95响应时间, 错误率, LLM Token成本
+
+### 备份与恢复
+- **云数据库自动备份**: 每日备份,保留7-35天,时间点恢复(PITR)
+- **配置备份**: 基础设施即代码(Terraform/ARM/CloudFormation), Git管理
+
+## 容器化部署
+
+### Docker镜像
+- **多阶段构建**: builder + runtime减小体积
+- **安全措施**: 非root用户,只暴露必要端口,定期扫描漏洞
+- **健康检查**: HEALTHCHECK指令
+
+### 本地开发 - Docker Compose
+- **服务编排**: app, postgres, redis, chromadb
+- **依赖管理**: depends_on配置启动顺序
+- **密钥管理**: .env文件或secrets机制
+- **资源限制**: 防止本地资源耗尽
+
+### 云平台托管部署
+- Azure App Service: Azure生态
+- AWS ECS/Fargate: AWS生态
+- Google Cloud Run: GCP无服务器
+- Render/Railway/Fly.io: 个人项目和MVP
+
+## CI/CD流程
+
+### 测试阶段
+- ruff检查代码风格
+- pyright类型检查
+- pytest单元测试
+
+### 构建阶段
+- Docker镜像构建
+- 推送到镜像仓库(Docker Hub/ECR/ACR)
+
+### 部署阶段
+- 蓝绿部署或滚动更新
+- 健康检查通过
+- 失败自动回滚
+
+### 缓存优化
+- GitHub Actions cache
+- Docker layer cache
+
+## 部署检查清单
+
+### 部署前
+- 密钥迁移到密钥服务
+- 代码通过测试
+- 性能测试通过
+- 安全扫描通过
+- 监控和告警已配置
+
+### 部署时
+- 蓝绿部署或滚动更新
+- 数据库迁移已执行
+- 健康检查正常
+- 日志正常输出
+- 回滚方案已准备
+
+### 部署后
+- 核心功能测试通过
+- 性能指标符合预期
+- 错误率在正常范围
+- 可用性达标
+- 用户反馈收集
+
+## 常见问题
+
+### 服务器规格
+- 需由性能测试给出结论
+
+### 降低成本
+- 通过日志分析Token使用
+- 识别高消费用户和功能
+- 在应用层优化
+
+### 突发流量
+- 云平台自动扩展
+- 云WAF限流保护
+
+### 数据库备份
+- 云数据库自动备份
+- 支持时间点恢复
+`;
+
+        const { Transformer } = window.markmap;
+        const transformer = new Transformer();
+        const { root, features } = transformer.transform(markdown);
+
+        const { Markmap, loadCSS, loadJS } = window.markmap;
+
+        const svg = document.querySelector('#mindmap');
+        const mm = Markmap.create(svg, {
+            duration: 500,
+            nodeMinHeight: 16,
+            paddingX: 8,
+            spacingVertical: 5,
+            spacingHorizontal: 80,
+            autoFit: true,
+            color: (node) => {
+                const colors = [
+                    '#667eea',
+                    '#f093fb',
+                    '#4facfe',
+                    '#43e97b',
+                    '#fa709a',
+                    '#ffd89b',
+                ];
+                return colors[node.depth % colors.length];
+            },
+        });
+
+        mm.setData(root);
+        mm.fit();
+    </script>
+</body>
+</html>
